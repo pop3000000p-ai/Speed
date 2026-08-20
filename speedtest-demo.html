@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نبض — فحص تجريبي لسرعة الاتصال</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0A0D10;
+    --bg-1:#12171C;
+    --bg-2:#1A2129;
+    --line:#232B33;
+    --text-hi:#ECEFF2;
+    --text-lo:#8A96A3;
+    --amber:#FFB454;
+    --teal:#4FD9C7;
+    --demo:#B9A6F7;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-0);
+    color:var(--text-hi);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:0 16px 48px;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  /* شريط تنبيه ثابت أعلى الصفحة */
+  .demo-banner{
+    width:100%;
+    background:rgba(185,166,247,0.08);
+    border-bottom:1px solid rgba(185,166,247,0.35);
+    color:var(--demo);
+    text-align:center;
+    font-size:13px;
+    font-weight:600;
+    padding:8px 12px;
+    letter-spacing:.2px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:640px;
+    margin-top:28px;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:20px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .brand-mark{
+    width:34px;height:34px;border-radius:50%;
+    border:1.5px solid var(--teal);
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .brand-mark::after{
+    content:'';
+    width:10px;height:10px;border-radius:50%;
+    background:var(--teal);
+    box-shadow:0 0 10px var(--teal);
+  }
+  .brand-name{font-size:19px;font-weight:700;letter-spacing:.3px;}
+  .badge{
+    font-size:12px;
+    font-weight:600;
+    color:var(--demo);
+    border:1px solid rgba(185,166,247,0.45);
+    background:rgba(185,166,247,0.07);
+    padding:5px 12px;
+    border-radius:999px;
+  }
+
+  .panel{
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:28px 20px 24px;
+  }
+
+  .status{
+    text-align:center;
+    color:var(--text-lo);
+    font-size:14px;
+    min-height:20px;
+    margin-bottom:6px;
+    transition:color .3s;
+  }
+
+  .gauge-wrap{
+    display:flex;
+    justify-content:center;
+    margin:6px 0 4px;
+  }
+  .gauge-center{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+  }
+  .gauge-value{
+    font-size:44px;
+    font-weight:600;
+    line-height:1;
+    direction:ltr;
+    transition:color .3s;
+  }
+  .gauge-unit{
+    font-size:12px;
+    color:var(--text-lo);
+    margin-top:6px;
+    letter-spacing:.4px;
+  }
+
+  canvas#wave{
+    width:100%;
+    height:96px;
+    display:block;
+    margin:10px 0 22px;
+    border-radius:8px;
+  }
+
+  .start-row{
+    display:flex;
+    justify-content:center;
+  }
+  button#startBtn{
+    background:var(--teal);
+    color:#06201C;
+    border:none;
+    font-family:inherit;
+    font-size:15px;
+    font-weight:700;
+    padding:13px 34px;
+    border-radius:999px;
+    cursor:pointer;
+    transition:transform .15s, opacity .2s, background .3s;
+  }
+  button#startBtn:hover{transform:translateY(-1px);}
+  button#startBtn:disabled{
+    background:var(--bg-2);
+    color:var(--text-lo);
+    cursor:default;
+    transform:none;
+  }
+  button#startBtn:focus-visible{
+    outline:2px solid var(--teal);
+    outline-offset:3px;
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+    margin-top:14px;
+  }
+  .stat-card{
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 8px;
+    text-align:center;
+  }
+  .stat-label{
+    font-size:11.5px;
+    color:var(--text-lo);
+    margin-bottom:8px;
+  }
+  .stat-value{
+    font-size:18px;
+    font-weight:600;
+    direction:ltr;
+  }
+  .stat-value .u{font-size:11px; color:var(--text-lo); font-weight:500; margin-inline-start:3px;}
+
+  footer{
+    margin-top:22px;
+    text-align:center;
+    color:var(--text-lo);
+    font-size:12.5px;
+    line-height:1.9;
+    padding:0 8px;
+  }
+  footer strong{color:var(--demo);}
+
+  @media (max-width:420px){
+    .stats{grid-template-columns:repeat(2,1fr);}
+    .gauge-value{font-size:36px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-banner">وضع تجريبي — كل الأرقام في هذه الصفحة عشوائية ومولّدة محليًا، وليست قياسًا فعليًا لسرعة الإنترنت</div>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-name">نبض</div>
+    </div>
+    <div class="badge">تجريبي · Demo</div>
+  </header>
+
+  <div class="panel">
+    <div class="status" id="status">اضغط ابدأ لتشغيل محاكاة الفحص</div>
+
+    <div class="gauge-wrap" style="position:relative;">
+      <svg width="220" height="220" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="88" fill="none" stroke="#232B33" stroke-width="10"
+          stroke-dasharray="414.7 553" stroke-linecap="round"
+          transform="rotate(135 100 100)"></circle>
+        <circle id="arc" cx="100" cy="100" r="88" fill="none" stroke="#4FD9C7" stroke-width="10"
+          stroke-dasharray="414.7 553" stroke-dashoffset="414.7" stroke-linecap="round"
+          transform="rotate(135 100 100)" style="transition:stroke-dashoffset .12s linear, stroke .3s;"></circle>
+      </svg>
+      <div class="gauge-center">
+        <div class="gauge-value mono" id="gaugeValue">0.00</div>
+        <div class="gauge-unit">ميجابت / ثانية</div>
+      </div>
+    </div>
+
+    <canvas id="wave"></canvas>
+
+    <div class="start-row">
+      <button id="startBtn">ابدأ الفحص</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">الاستجابة (Ping)</div>
+        <div class="stat-value mono" id="statPing">--<span class="u">ms</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">التذبذب (Jitter)</div>
+        <div class="stat-value mono" id="statJitter">--<span class="u">ms</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">التنزيل</div>
+        <div class="stat-value mono" id="statDown">--<span class="u">Mbps</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">الرفع</div>
+        <div class="stat-value mono" id="statUp">--<span class="u">Mbps</span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    هذه الأداة <strong>نموذج تجريبي (Demo)</strong> لغرض العرض والتطوير فقط. النتائج تُولَّد عشوائيًا داخل المتصفح ولا تتصل بأي خادم لقياس سرعة حقيقية، وبالتالي لا تعكس سرعة اتصالك الفعلية.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const ARC_LEN = 414.7;
+  const MAX_SCALE = 8; // أقصى مدى للعقارب في العداد (ميجابت/ث)
+
+  const arc = document.getElementById('arc');
+  const gaugeValue = document.getElementById('gaugeValue');
+  const statusEl = document.getElementById('status');
+  const startBtn = document.getElementById('startBtn');
+  const statPing = document.getElementById('statPing');
+  const statJitter = document.getElementById('statJitter');
+  const statDown = document.getElementById('statDown');
+  const statUp = document.getElementById('statUp');
+
+  const canvas = document.getElementById('wave');
+  const ctx = canvas.getContext('2d');
+  function resizeCanvas(){
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * devicePixelRatio;
+    canvas.height = rect.height * devicePixelRatio;
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  let waveBuffer = [];
+  let waveColor = '#2A323C';
+  let waveActive = false;
+  let waveRAF = null;
+
+  function initWave(w){
+    const n = 140;
+    waveBuffer = new Array(n).fill(0);
+  }
+
+  function pushWave(v){
+    waveBuffer.push(v);
+    if(waveBuffer.length > 140) waveBuffer.shift();
+  }
+
+  function drawWave(){
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.beginPath();
+    const step = w / (waveBuffer.length - 1);
+    for(let i=0;i<waveBuffer.length;i++){
+      const x = i*step;
+      const norm = waveBuffer[i] / MAX_SCALE;
+      const y = h - (norm * h * 0.85) - h*0.05;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle = waveColor;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  function waveLoop(){
+    if(waveActive){
+      drawWave();
+      waveRAF = requestAnimationFrame(waveLoop);
+    }
+  }
+
+  function setGauge(value, color){
+    const clamped = Math.max(0, Math.min(MAX_SCALE, value));
+    const offset = ARC_LEN * (1 - clamped/MAX_SCALE);
+    arc.style.strokeDashoffset = offset;
+    if(color){ arc.style.stroke = color; gaugeValue.style.color = color; }
+    gaugeValue.textContent = value.toFixed(2);
+  }
+
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+
+  function runPhase(target, color, durationMs, onFrame){
+    return new Promise(resolve=>{
+      const start = performance.now();
+      waveColor = color;
+      function frame(now){
+        const t = Math.min(1, (now-start)/durationMs);
+        const ramp = Math.min(1, t/0.15);
+        const noise = (1-t) * 1.1;
+        let display = target*ramp + (Math.random()-0.5)*2*noise;
+        display = Math.max(0, display);
+        if(t>=1) display = target;
+        setGauge(display, color);
+        pushWave(display);
+        onFrame && onFrame(display);
+        if(t<1){ requestAnimationFrame(frame); }
+        else resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function countUp(el, target, unitSpanHTML, durationMs, decimals){
+    return new Promise(resolve=>{
+      const start = performance.now();
+      function frame(now){
+        const t = Math.min(1, (now-start)/durationMs);
+        const val = target * t;
+        el.innerHTML = val.toFixed(decimals) + unitSpanHTML;
+        if(t<1) requestAnimationFrame(frame);
+        else { el.innerHTML = target.toFixed(decimals) + unitSpanHTML; resolve(); }
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  async function runTest(){
+    startBtn.disabled = true;
+    initWave();
+    waveActive = true;
+    waveLoop();
+
+    // إعادة تعيين
+    statPing.innerHTML = '--<span class="u">ms</span>';
+    statJitter.innerHTML = '--<span class="u">ms</span>';
+    statDown.innerHTML = '--<span class="u">Mbps</span>';
+    statUp.innerHTML = '--<span class="u">Mbps</span>';
+    setGauge(0, '#4FD9C7');
+
+    statusEl.textContent = 'جارٍ قياس زمن الاستجابة…';
+    waveColor = '#4FD9C7';
+    const ping = rand(12, 38);
+    const jitter = rand(1, 6);
+    await countUp(statPing, ping, '<span class="u">ms</span>', 550, 0);
+    await countUp(statJitter, jitter, '<span class="u">ms</span>', 450, 1);
+
+    statusEl.textContent = 'جارٍ قياس سرعة التنزيل…';
+    const downloadTarget = rand(4.5, 5.0);
+    await runPhase(downloadTarget, '#FFB454', 4000);
+    statDown.innerHTML = downloadTarget.toFixed(2) + '<span class="u">Mbps</span>';
+
+    statusEl.textContent = 'جارٍ قياس سرعة الرفع…';
+    const uploadTarget = rand(4.5, 5.0);
+    await runPhase(uploadTarget, '#4FD9C7', 4000);
+    statUp.innerHTML = uploadTarget.toFixed(2) + '<span class="u">Mbps</span>';
+
+    waveActive = false;
+    if(waveRAF) cancelAnimationFrame(waveRAF);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    statusEl.textContent = 'اكتمل الفحص التجريبي';
+    setGauge(0, '#8A96A3');
+    startBtn.disabled = false;
+  }
+
+  startBtn.addEventListener('click', runTest);
+
+  resizeCanvas();
+  initWave();
+})();
+</script>
+
+</body>
+</html>
